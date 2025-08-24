@@ -1,0 +1,9 @@
+Unhandled Runtime Error
+
+Error: Invalid src prop (http://localhost:3001/uploads/landing-i3.png) on `next/image`, hostname "localhost" is not configured under images in your `next.config.js`
+See more info: https://nextjs.org/docs/messages/next-image-unconfigured-host
+
+AIzaSyChFnouN9UgmcvT--oQu1Q8OW3BEtZ4-B0
+
+
+

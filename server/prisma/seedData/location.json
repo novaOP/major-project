@@ -1,0 +1,92 @@
+[
+  {
+    "id": 1,
+    "country": "India",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "address": "101 Marine Drive",
+    "postalCode": "400002",
+    "coordinates": "POINT(72.8237 18.9440)"
+  },
+  {
+    "id": 2,
+    "country": "India",
+    "city": "Delhi",
+    "state": "Delhi",
+    "address": "55 Connaught Place",
+    "postalCode": "110001",
+    "coordinates": "POINT(77.2197 28.6328)"
+  },
+  {
+    "id": 3,
+    "country": "India",
+    "city": "Bangalore",
+    "state": "Karnataka",
+    "address": "12 MG Road",
+    "postalCode": "560001",
+    "coordinates": "POINT(77.5946 12.9716)"
+  },
+  {
+    "id": 4,
+    "country": "India",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "address": "88 Anna Salai",
+    "postalCode": "600002",
+    "coordinates": "POINT(80.2785 13.0827)"
+  },
+  {
+    "id": 5,
+    "country": "India",
+    "city": "Kolkata",
+    "state": "West Bengal",
+    "address": "7 Park Street",
+    "postalCode": "700016",
+    "coordinates": "POINT(88.3639 22.5726)"
+  },
+  {
+    "id": 6,
+    "country": "India",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "address": "22 Banjara Hills",
+    "postalCode": "500034",
+    "coordinates": "POINT(78.4483 17.4277)"
+  },
+  {
+    "id": 7,
+    "country": "India",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "address": "33 FC Road",
+    "postalCode": "411005",
+    "coordinates": "POINT(73.8567 18.5204)"
+  },
+  {
+    "id": 8,
+    "country": "India",
+    "city": "Ahmedabad",
+    "state": "Gujarat",
+    "address": "44 CG Road",
+    "postalCode": "380009",
+    "coordinates": "POINT(72.5714 23.0225)"
+  },
+  {
+    "id": 9,
+    "country": "India",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "address": "11 MI Road",
+    "postalCode": "302001",
+    "coordinates": "POINT(75.7873 26.9124)"
+  },
+  {
+    "id": 10,
+    "country": "India",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "address": "66 Hazratganj",
+    "postalCode": "226001",
+    "coordinates": "POINT(80.9462 26.8467)"
+  }
+]
