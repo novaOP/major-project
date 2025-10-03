@@ -1,18 +1,9 @@
 import { Request, Response } from "express";
 import { PrismaClient, Prisma } from "@prisma/client";
 import { wktToGeoJSON } from "@terraformer/wkt";
-import { S3Client } from "@aws-sdk/client-s3";
-import { Location } from "@prisma/client";
-import { Upload } from "@aws-sdk/lib-storage";
 import axios from "axios";
-import fs from "fs";
-import path from "path";
 
 const prisma = new PrismaClient();
-
-const s3Client = new S3Client({
-  region: process.env.AWS_REGION,
-});
 
 export const getProperties = async (
   req: Request,
@@ -211,7 +202,6 @@ export const createProperty = async (
   res: Response
 ): Promise<void> => {
   try {
-    const files = req.files as Express.Multer.File[];
     const {
       address,
       city,
@@ -219,24 +209,22 @@ export const createProperty = async (
       country,
       postalCode,
       managerCognitoId,
+      photoUrls: photoUrlsRaw,
       ...propertyData
-    } = req.body;
+    } = req.body as any;
 
-    // Ensure uploads directory exists
-    const uploadsDir = path.join(__dirname, "../../../uploads");
-    if (!fs.existsSync(uploadsDir)) {
-      fs.mkdirSync(uploadsDir, { recursive: true });
-    }
-
-    // Save files locally and get URLs
+    // Accept photoUrls as array or JSON string
     let photoUrls: string[] = [];
-    if (files && files.length > 0) {
-      photoUrls = files.map((file) => {
-        const localPath = path.join(uploadsDir, file.originalname);
-        fs.writeFileSync(localPath, file.buffer);
-        // URL to access the image
-        return `/uploads/${file.originalname}`;
-      });
+    if (Array.isArray(photoUrlsRaw)) {
+      photoUrls = photoUrlsRaw as string[];
+    } else if (typeof photoUrlsRaw === "string") {
+      try {
+        const parsed = JSON.parse(photoUrlsRaw);
+        if (Array.isArray(parsed)) photoUrls = parsed;
+      } catch {
+        // single string URL
+        photoUrls = [photoUrlsRaw];
+      }
     }
 
     // Fallback geocoding logic
@@ -276,9 +264,9 @@ export const createProperty = async (
     }
     // Allow manual coordinates as a last resort
     if (!found) {
-      if (propertyData.longitude && propertyData.latitude) {
-        longitude = parseFloat(propertyData.longitude);
-        latitude = parseFloat(propertyData.latitude);
+      if ((propertyData as any).longitude && (propertyData as any).latitude) {
+        longitude = parseFloat((propertyData as any).longitude);
+        latitude = parseFloat((propertyData as any).latitude);
         found = true;
         console.log('[Geocoding] Used manual coordinates from request body.');
       }
@@ -317,19 +305,19 @@ export const createProperty = async (
     };
 
     const typedPropertyData = {
-      name: propertyData.name,
-      description: propertyData.description,
-      pricePerMonth: parseNumber(propertyData.pricePerMonth) ?? 0,
-      securityDeposit: parseNumber(propertyData.securityDeposit) ?? 0,
-      applicationFee: parseNumber(propertyData.applicationFee) ?? 0,
-      isPetsAllowed: parseBool(propertyData.isPetsAllowed),
-      isParkingIncluded: parseBool(propertyData.isParkingIncluded),
-      beds: parseNumber(propertyData.beds) ?? 0,
-      baths: parseNumber(propertyData.baths) ?? 0,
-      squareFeet: parseNumber(propertyData.squareFeet) ?? 0,
-      propertyType: propertyData.propertyType,
-      amenities: parseArray(propertyData.amenities),
-      highlights: parseArray(propertyData.highlights),
+      name: (propertyData as any).name,
+      description: (propertyData as any).description,
+      pricePerMonth: parseNumber((propertyData as any).pricePerMonth) ?? 0,
+      securityDeposit: parseNumber((propertyData as any).securityDeposit) ?? 0,
+      applicationFee: parseNumber((propertyData as any).applicationFee) ?? 0,
+      isPetsAllowed: parseBool((propertyData as any).isPetsAllowed),
+      isParkingIncluded: parseBool((propertyData as any).isParkingIncluded),
+      beds: parseNumber((propertyData as any).beds) ?? 0,
+      baths: parseNumber((propertyData as any).baths) ?? 0,
+      squareFeet: parseNumber((propertyData as any).squareFeet) ?? 0,
+      propertyType: (propertyData as any).propertyType,
+      amenities: parseArray((propertyData as any).amenities),
+      highlights: parseArray((propertyData as any).highlights),
     };
 
     const property = await prisma.property.create({
@@ -380,5 +368,25 @@ export const deleteProperty = async (
     res.json({ success: true });
   } catch (err: any) {
     res.status(500).json({ message: `Error deleting property: ${err.message}` });
+  }
+};
+
+export const updatePropertyPhotos = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const { photoUrls } = req.body as { photoUrls?: string[] };
+    const urls: string[] = Array.isArray(photoUrls) ? photoUrls : [];
+
+    const updated = await prisma.property.update({
+      where: { id: Number(id) },
+      data: { photoUrls: urls },
+    });
+
+    res.json(updated);
+  } catch (err: any) {
+    res.status(500).json({ message: `Error updating photos: ${err.message}` });
   }
 };

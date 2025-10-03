@@ -243,7 +243,7 @@ export const api = createApi({
       },
     }),
 
-    createProperty: build.mutation<Property, FormData>({
+    createProperty: build.mutation<Property, any>({
       query: (newProperty) => ({
         url: `properties`,
         method: "POST",
@@ -257,6 +257,24 @@ export const api = createApi({
         await withToast(queryFulfilled, {
           success: "Property created successfully!",
           error: "Failed to create property.",
+        });
+      },
+    }),
+
+    updatePropertyPhotos: build.mutation<Property, { id: number; photoUrls: string[] }>({
+      query: ({ id, photoUrls }) => ({
+        url: `properties/${id}/photos`,
+        method: "PUT",
+        body: { photoUrls },
+      }),
+      invalidatesTags: (result, _e, { id }) => [
+        { type: "PropertyDetails", id },
+        { type: "Properties", id: "LIST" },
+      ],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Photos updated!",
+          error: "Failed to update photos.",
         });
       },
     }),
@@ -399,4 +417,5 @@ export const {
   useCreateApplicationMutation,
   useDeletePropertyMutation,
   useDeleteApplicationMutation,
+  useUpdatePropertyPhotosMutation,
 } = api;

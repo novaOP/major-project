@@ -9,3 +9,11 @@ npm run dev
 To run Python API 
 cd -> server -> src 
 uvicorn recommendation_api:app --reload
+/home/nova/Downloads/major-project-master/server/src/myenv/bin/python -m uvicorn recommendation_api:app --reload
+
+To run bot
+in the project root folder ie major-project-master
+python3 "app (1).py"
+
+
+

@@ -45,23 +45,12 @@ const NewProperty = () => {
       throw new Error("No manager ID found");
     }
 
-    const formData = new FormData();
-    Object.entries(data).forEach(([key, value]) => {
-      if (key === "photoUrls") {
-        const files = value as File[];
-        files.forEach((file: File) => {
-          formData.append("photos", file);
-        });
-      } else if (Array.isArray(value)) {
-        formData.append(key, JSON.stringify(value));
-      } else {
-        formData.append(key, String(value));
-      }
-    });
+    const payload = {
+      ...data,
+      managerCognitoId: authUser.cognitoInfo.userId,
+    } as any;
 
-    formData.append("managerCognitoId", authUser.cognitoInfo.userId);
-
-    await createProperty(formData);
+    await createProperty(payload as any);
   };
 
   return (

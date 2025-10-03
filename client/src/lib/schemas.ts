@@ -10,8 +10,9 @@ export const propertySchema = z.object({
   isPetsAllowed: z.boolean(),
   isParkingIncluded: z.boolean(),
   photoUrls: z
-    .array(z.instanceof(File))
-    .min(1, "At least one photo is required"),
+    .array(z.string().url("Invalid image URL"))
+    .optional()
+    .default([]),
   amenities: z.string().min(1, "Amenities are required"),
   highlights: z.string().min(1, "Highlights are required"),
   beds: z.coerce.number().positive().min(0).max(10).int(),

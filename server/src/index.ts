@@ -13,9 +13,25 @@ import propertyRoutes from "./routes/propertyRoutes";
 import leaseRoutes from "./routes/leaseRoutes";
 import applicationRoutes from "./routes/applicationRoutes";
 import fraudRoutes from "./routes/fraudRoutes";
+import imagekitRoutes from "./routes/imagekitRoutes";
+import fs from "fs";
+import chatbotRoutes from "./routes/chatbotRoutes";
 
 /* CONFIGURATIONS */
-dotenv.config();
+// Try loading env from server/.env first, then project .env as fallback
+(() => {
+  const candidates = [
+    path.resolve(__dirname, "../.env"), // server/.env when running ts-node
+    path.resolve(__dirname, "../../.env"), // project .env
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) {
+      dotenv.config({ path: p });
+      break;
+    }
+  }
+})();
+
 const app = express();
 app.use(express.json());
 app.use(helmet());
@@ -37,6 +53,8 @@ app.use("/applications", applicationRoutes);
 app.use("/properties", propertyRoutes);
 app.use("/leases", leaseRoutes);
 app.use("/fraud", fraudRoutes);
+app.use("/imagekit", imagekitRoutes);
+app.use("/chatbot", chatbotRoutes);
 app.use("/tenants", authMiddleware(["tenant"]), tenantRoutes);
 app.use("/managers", authMiddleware(["manager"]), managerRoutes);
 

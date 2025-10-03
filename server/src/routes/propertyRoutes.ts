@@ -5,12 +5,9 @@ import {
   createProperty,
   getPropertyLeases,
   deleteProperty,
+  updatePropertyPhotos,
 } from "../controllers/propertyControllers";
-import multer from "multer";
 import { authMiddleware } from "../middleware/authMiddleware";
-
-const storage = multer.memoryStorage();
-const upload = multer({ storage: storage });
 
 const router = express.Router();
 
@@ -19,8 +16,12 @@ router.get("/:id", getProperty);
 router.post(
   "/",
   // authMiddleware(["manager"]), // TEMPORARILY DISABLED FOR TESTING
-  upload.array("photos"),
   createProperty
+);
+router.put(
+  "/:id/photos",
+  authMiddleware(["manager"]),
+  updatePropertyPhotos
 );
 router.get("/:propertyId/leases", getPropertyLeases);
 router.delete("/:id", authMiddleware(["manager"]), deleteProperty);

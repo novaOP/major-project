@@ -14,12 +14,20 @@ import {
   useGetPaymentsQuery,
   useGetPropertyLeasesQuery,
   useGetPropertyQuery,
+  useUpdatePropertyPhotosMutation,
 } from "@/state/api";
 import { ArrowDownToLine, ArrowLeft, Check, Download } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import React from "react";
+import React, { useCallback, useMemo, useState } from "react";
+import { FilePond, registerPlugin } from "react-filepond";
+import "filepond/dist/filepond.min.css";
+import FilePondPluginImagePreview from "filepond-plugin-image-preview";
+import FilePondPluginImageExifOrientation from "filepond-plugin-image-exif-orientation";
+import "filepond-plugin-image-preview/dist/filepond-plugin-image-preview.css";
+
+registerPlugin(FilePondPluginImageExifOrientation, FilePondPluginImagePreview);
 
 const PropertyTenants = () => {
   const { id } = useParams();
@@ -31,6 +39,21 @@ const PropertyTenants = () => {
     useGetPropertyLeasesQuery(propertyId);
   const { data: payments, isLoading: paymentsLoading } =
     useGetPaymentsQuery(propertyId);
+  const [updatePhotos] = useUpdatePropertyPhotosMutation();
+
+  const [photos, setPhotos] = useState<string[]>(property?.photoUrls || []);
+
+  React.useEffect(() => {
+    setPhotos(property?.photoUrls || []);
+  }, [property?.photoUrls]);
+
+  const handleUpdatePhotos = useCallback(
+    async (urls: string[]) => {
+      setPhotos(urls);
+      await updatePhotos({ id: propertyId, photoUrls: urls });
+    },
+    [propertyId, updatePhotos]
+  );
 
   if (propertyLoading || leasesLoading || paymentsLoading) return <Loading />;
 
@@ -63,6 +86,103 @@ const PropertyTenants = () => {
       />
 
       <div className="w-full space-y-6">
+        {/* Manage Photos */}
+        <div className="bg-white rounded-xl shadow-md overflow-hidden p-6">
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <h2 className="text-2xl font-bold mb-1">Manage Photos</h2>
+              <p className="text-sm text-gray-500">
+                Upload, remove, and reorder property photos.
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+            {(photos || []).map((url) => (
+              <div key={url} className="relative w-full aspect-video bg-gray-50">
+                <Image src={url} alt="Property photo" fill className="object-cover rounded" />
+              </div>
+            ))}
+          </div>
+          <FilePond
+            allowMultiple
+            credits={false}
+            labelIdle={`Drag & Drop your images or <span class="filepond--label-action">Browse</span>`}
+            server={{
+              process: async (
+                _fieldName,
+                file,
+                _metadata,
+                load,
+                error,
+                progress
+              ) => {
+                try {
+                  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL as string;
+                  const authRes = await fetch(`${baseUrl}/imagekit/auth`);
+                  if (!authRes.ok) throw new Error("Auth failed");
+                  const { token, signature, expire, publicKey } = await authRes.json();
+
+                  const data = new FormData();
+                  data.append("file", file);
+                  data.append("fileName", file.name);
+                  data.append("publicKey", publicKey);
+                  data.append("signature", signature);
+                  data.append("expire", String(expire));
+                  data.append("token", token);
+                  const folder = process.env.NEXT_PUBLIC_IMAGEKIT_FOLDER || "/properties";
+                  data.append("folder", folder);
+
+                  const xhr = new XMLHttpRequest();
+                  xhr.open("POST", "https://upload.imagekit.io/api/v1/files/upload");
+                  xhr.upload.onprogress = (e) => {
+                    if (e.lengthComputable) progress(e.lengthComputable, e.loaded, e.total);
+                  };
+                  xhr.onload = async () => {
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                      try {
+                        const resp = JSON.parse(xhr.responseText);
+                        const url: string = resp.url;
+                        const updated = [...photos, url];
+                        await handleUpdatePhotos(updated);
+                        load(resp.fileId);
+                      } catch (e) {
+                        error("Upload parse error");
+                      }
+                    } else {
+                      error("Upload failed");
+                    }
+                  };
+                  xhr.onerror = () => error("Network error");
+                  xhr.send(data);
+
+                  return { abort: () => xhr.abort() };
+                } catch (e) {
+                  error("Upload error");
+                  return { abort: () => {} } as any;
+                }
+              },
+              revert: async (_uniqueId, load) => {
+                // no remote delete; user can remove via UI below
+                load();
+              },
+            }}
+          />
+          <div className="mt-4 flex flex-wrap gap-2">
+            {(photos || []).map((url) => (
+              <button
+                key={`remove-${url}`}
+                className="px-3 py-1 text-sm border rounded"
+                onClick={async () => {
+                  const updated = photos.filter((u) => u !== url);
+                  await handleUpdatePhotos(updated);
+                }}
+              >
+                Remove
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="mt-8 bg-white rounded-xl shadow-md overflow-hidden p-6">
           <div className="flex justify-between items-center mb-4">
             <div>

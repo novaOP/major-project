@@ -132,13 +132,74 @@ export const CustomFormField: React.FC<FormFieldProps> = ({
         return (
           <FilePond
             className={`${inputClassName}`}
-            onupdatefiles={(fileItems) => {
-              const files = fileItems.map((fileItem) => fileItem.file);
-              field.onChange(files);
-            }}
             allowMultiple={true}
-            labelIdle={`Drag & Drop your images or <span class="filepond--label-action">Browse</span>`}
             credits={false}
+            labelIdle={`Drag & Drop your images or <span class="filepond--label-action">Browse</span>`}
+            server={{
+              process: async (
+                _fieldName,
+                file,
+                _metadata,
+                load,
+                error,
+                progress
+              ) => {
+                try {
+                  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
+                  const authRes = await fetch(`${baseUrl}/imagekit/auth`);
+                  if (!authRes.ok) throw new Error("Auth failed");
+                  const { token, signature, expire, publicKey } = await authRes.json();
+
+                  const data = new FormData();
+                  data.append("file", file);
+                  data.append("fileName", file.name);
+                  data.append("publicKey", publicKey);
+                  data.append("signature", signature);
+                  data.append("expire", String(expire));
+                  data.append("token", token);
+                  const folder = process.env.NEXT_PUBLIC_IMAGEKIT_FOLDER || "/properties";
+                  data.append("folder", folder);
+
+                  const xhr = new XMLHttpRequest();
+                  xhr.open("POST", "https://upload.imagekit.io/api/v1/files/upload");
+                  xhr.upload.onprogress = (e) => {
+                    if (e.lengthComputable) {
+                      progress(e.lengthComputable, e.loaded, e.total);
+                    }
+                  };
+                  xhr.onload = () => {
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                      try {
+                        const resp = JSON.parse(xhr.responseText);
+                        const url: string = resp.url;
+                        const current: string[] = Array.isArray(field.value)
+                          ? (field.value as string[])
+                          : [];
+                        field.onChange([...current, url]);
+                        load(resp.fileId);
+                      } catch (e) {
+                        error("Upload parse error");
+                      }
+                    } else {
+                      error("Upload failed");
+                    }
+                  };
+                  xhr.onerror = () => error("Network error");
+                  xhr.send(data);
+
+                  return {
+                    abort: () => xhr.abort(),
+                  };
+                } catch (e) {
+                  error("Upload error");
+                  return { abort: () => {} } as any;
+                }
+              },
+              revert: (_uniqueFileId, load) => {
+                // We don't delete from ImageKit here; just acknowledge
+                load();
+              },
+            }}
           />
         );
       case "number":
@@ -180,9 +241,9 @@ export const CustomFormField: React.FC<FormFieldProps> = ({
       defaultValue={initialValue}
       render={({ field }) => (
         <FormItem
-          className={`${
-            type !== "switch" && "rounded-md"
-          } relative ${className}`}
+          className={`$
+            {type !== "switch" && "rounded-md"}
+          relative ${className}`}
         >
           {type !== "switch" && (
             <div className="flex justify-between items-center">
